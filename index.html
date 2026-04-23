@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tesla Lader">
+<title>Tesla Lader</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;800&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a23;
+    --border: #252b3a;
+    --red: #e8303a;
+    --red-dim: rgba(232,48,58,0.15);
+    --green: #2ecc7a;
+    --green-dim: rgba(46,204,122,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --text: #eef0f5;
+    --muted: #6b7385;
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+
+  header {
+    width: 100%;
+    padding: 52px 24px 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--red);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo svg { width: 20px; height: 20px; fill: white; }
+
+  h1 {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  h1 span { color: var(--red); }
+
+  .sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-left: auto;
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  main {
+    width: 100%;
+    max-width: 420px;
+    padding: 28px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 52px 16px 18px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="number"]:focus {
+    border-color: var(--red);
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+  }
+
+  .unit {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* Slider */
+  .slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 0 5px var(--red-dim);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+
+  .slider-val {
+    text-align: center;
+    font-size: 34px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .slider-val span { color: var(--muted); font-size: 18px; }
+
+  /* Divider */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Battery visual */
+  .battery-bar {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .battery-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 14px;
+    background: var(--border);
+    border-radius: 7px;
+    overflow: visible;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    background: var(--green);
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    z-index: 1;
+  }
+
+  .bar-fill.low { background: var(--red); }
+  .bar-fill.mid { background: var(--amber); }
+
+  .bar-target {
+    position: absolute;
+    top: -3px; bottom: -3px;
+    width: 3px;
+    background: white;
+    border-radius: 2px;
+    transition: left 0.4s cubic-bezier(.4,0,.2,1), opacity 0.3s;
+    opacity: 0;
+    z-index: 2;
+  }
+
+  .bar-target.visible { opacity: 0.7; }
+
+  /* Results */
+  .result-primary {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .result-primary.ok { border-color: var(--green); background: var(--green-dim); }
+  .result-primary.warn { border-color: var(--amber); background: var(--amber-dim); }
+  .result-primary.err { border-color: var(--red); background: var(--red-dim); }
+
+  .result-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .result-value {
+    font-family: var(--display);
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+    transition: color 0.3s;
+    color: var(--text);
+  }
+
+  .result-value.ok { color: var(--green); }
+  .result-value.warn { color: var(--amber); }
+  .result-value.err { color: var(--red); }
+
+  .result-msg {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Time cards */
+  .time-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .time-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .time-card-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .time-card-val {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .time-card-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  footer {
+    margin-top: auto;
+    padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.05em;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <!-- Lightning bolt -->
+    <svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z"/></svg>
+  </div>
+  <h1>Tesla <span>Lader</span></h1>
+  <div class="sub">57,5 kWh · 3×230V<br>5–16 A</div>
+</header>
+
+<main>
+
+  <!-- Batterij % slider -->
+  <div class="field">
+    <label>Huidig batterijpercentage</label>
+    <div class="slider-wrap">
+      <div class="slider-val" id="pctDisplay">42 <span>%</span></div>
+      <input type="range" id="pctSlider" min="0" max="99" value="42">
+      <div class="slider-labels">
+        <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>99%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Battery bar visual -->
+  <div class="battery-bar">
+    <div class="battery-label">
+      <span id="kwhLabel">— kWh te laden</span>
+      <span id="targetLabel"></span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="barFill" style="width:42%"></div>
+      <div class="bar-target" id="barTarget"></div>
+    </div>
+  </div>
+
+  <!-- Uren invoer -->
+  <div class="field">
+    <label>Beschikbare laadduur</label>
+    <div class="input-wrap">
+      <input type="number" id="urenInput" value="4" min="0.1" step="0.5" inputmode="decimal">
+      <span class="unit">uur</span>
+    </div>
+  </div>
+
+  <div class="divider">Resultaat</div>
+
+  <!-- Ampere result -->
+  <div class="result-primary" id="resultCard">
+    <div class="result-label">Stel je laadpaal in op</div>
+    <div class="result-value" id="resultAmpere">—</div>
+    <div class="result-msg" id="resultMsg">Vul hierboven de waarden in</div>
+  </div>
+
+  <!-- Tijden bij 5A en 16A -->
+  <div class="time-cards">
+    <div class="time-card">
+      <div class="time-card-label">⚡ Bij 5 A (min)</div>
+      <div class="time-card-val" id="time5">—</div>
+      <div class="time-card-sub" id="time5sub">3,45 kW</div>
+    </div>
+    <div class="time-card">
+      <div class="time-card-label">⚡⚡ Bij 16 A (max)</div>
+      <div class="time-card-val" id="time16">—</div>
+      <div class="time-card-sub" id="time16sub">11,04 kW</div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Safari → Deel → "Voeg toe aan beginscherm"<br>om dit als app-icoon op je iPhone te zetten
+</footer>
+
+<script>
+  const CAP_WH = 57500;
+  const V = 230;
+  const PH = 3;
+  const MIN_A = 5, MAX_A = 16;
+
+  const pctSlider  = document.getElementById('pctSlider');
+  const pctDisplay = document.getElementById('pctDisplay');
+  const urenInput  = document.getElementById('urenInput');
+
+  const barFill    = document.getElementById('barFill');
+  const barTarget  = document.getElementById('barTarget');
+  const kwhLabel   = document.getElementById('kwhLabel');
+  const targetLabel= document.getElementById('targetLabel');
+
+  const resultCard   = document.getElementById('resultCard');
+  const resultAmpere = document.getElementById('resultAmpere');
+  const resultMsg    = document.getElementById('resultMsg');
+
+  const time5    = document.getElementById('time5');
+  const time5sub = document.getElementById('time5sub');
+  const time16   = document.getElementById('time16');
+  const time16sub= document.getElementById('time16sub');
+
+  function fmtH(h) {
+    if (!isFinite(h) || h <= 0) return '—';
+    const hrs  = Math.floor(h);
+    const mins = Math.round((h - hrs) * 60);
+    if (hrs === 0) return `${mins} min`;
+    if (mins === 0) return `${hrs} u`;
+    return `${hrs} u ${mins} m`;
+  }
+
+  function calculate() {
+    const pct  = parseInt(pctSlider.value);
+    const uren = parseFloat(urenInput.value);
+
+    // Slider display
+    pctDisplay.innerHTML = `${pct} <span>%</span>`;
+
+    // Battery bar current level
+    barFill.style.width = pct + '%';
+    barFill.className = 'bar-fill' + (pct < 20 ? ' low' : pct < 40 ? ' mid' : '');
+
+    const teladenWh = CAP_WH * (1 - pct / 100);
+    kwhLabel.textContent = `${(teladenWh / 1000).toFixed(1)} kWh te laden`;
+
+    // Times at 5A and 16A
+    const t5  = teladenWh / (MIN_A  * V * PH);
+    const t16 = teladenWh / (MAX_A * V * PH);
+    time5.textContent   = fmtH(t5);
+    time5sub.textContent = `${(MIN_A  * V * PH / 1000).toFixed(2)} kW vermogen`;
+    time16.textContent  = fmtH(t16);
+    time16sub.textContent= `${(MAX_A * V * PH / 1000).toFixed(2)} kW vermogen`;
+
+    // Main ampere calculation
+    if (!uren || isNaN(uren) || uren <= 0) {
+      resultCard.className    = 'result-primary';
+      resultAmpere.className  = 'result-value';
+      resultAmpere.textContent= '—';
+      resultMsg.textContent   = 'Vul een geldige laadduur in';
+      barTarget.className     = 'bar-target';
+      targetLabel.textContent = '';
+      return;
+    }
+
+    const ampere   = teladenWh / (PH * V * uren);
+    const ampRound = Math.round(ampere * 10) / 10;
+
+    // Target bar position (what % will be reached)
+    const addedPct  = (ampRound * PH * V * uren) / CAP_WH * 100;
+    const targetPct = Math.min(100, pct + addedPct);
+    barTarget.style.left    = targetPct + '%';
+    barTarget.className     = 'bar-target visible';
+    targetLabel.textContent = `→ ${Math.round(targetPct)}% na laden`;
+
+    resultAmpere.textContent = ampRound.toFixed(1) + ' A';
+
+    if (ampere < MIN_A) {
+      resultCard.className   = 'result-primary warn';
+      resultAmpere.className = 'result-value warn';
+      resultMsg.textContent  = `Onder minimum (5 A) — laad sneller of korter`;
+    } else if (ampere > MAX_A) {
+      resultCard.className   = 'result-primary err';
+      resultAmpere.className = 'result-value err';
+      resultMsg.textContent  = `Boven maximum (16 A) — onvoldoende tijd voor volladen`;
+    } else {
+      resultCard.className   = 'result-primary ok';
+      resultAmpere.className = 'result-value ok';
+      const kw = (ampere * PH * V / 1000).toFixed(1);
+      resultMsg.textContent  = `✓ Binnen bereik · ${kw} kW laadvermogen`;
+    }
+  }
+
+  pctSlider.addEventListener('input', calculate);
+  urenInput.addEventListener('input', calculate);
+
+  calculate();
+</script>
+</body>
+</html>
